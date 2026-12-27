@@ -1,0 +1,1640 @@
+name: Build MY Expresions APK
+
+on:
+  push:
+    paths-ignore:
+      - '**.md'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Tulis konfigurasi Gradle
+        run: |
+          mkdir -p app
+          cat > app/build.gradle <<'EOF_ENA'
+          plugins { id 'com.android.application' }
+
+          def run = (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger()
+
+          android {
+              namespace 'com.rigan.myexpresions'
+              compileSdk 34
+
+              defaultConfig {
+                  applicationId 'com.rigan.myexpresions'
+                  minSdk 24
+                  targetSdk 34
+                  versionCode run
+                  versionName "1.${run}"
+              }
+              signingConfigs {
+                  debug {
+                      storeFile file('keystore.p12')
+                      storeType 'pkcs12'
+                      storePassword 'enacantik123'
+                      keyAlias 'ena'
+                      keyPassword 'enacantik123'
+                  }
+              }
+              buildTypes {
+                  debug { signingConfig signingConfigs.debug }
+              }
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+          }
+          EOF_ENA
+          cat > build.gradle <<'EOF_ENA'
+          plugins {
+              id 'com.android.application' version '8.5.2' apply false
+          }
+          EOF_ENA
+          cat > gradle.properties <<'EOF_ENA'
+          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+          EOF_ENA
+          cat > settings.gradle <<'EOF_ENA'
+          pluginManagement {
+              repositories { google(); mavenCentral(); gradlePluginPortal() }
+          }
+          dependencyResolutionManagement {
+              repositories { google(); mavenCentral() }
+          }
+          rootProject.name = 'MYExpresions'
+          include ':app'
+          EOF_ENA
+          mkdir -p app
+          base64 -d > app/keystore.p12 <<'EOF_ENA'
+          MIIKHgIBAzCCCcgGCSqGSIb3DQEHAaCCCbkEggm1MIIJsTCCBagGCSqGSIb3DQEHAaCCBZkEggWV
+          MIIFkTCCBY0GCyqGSIb3DQEMCgECoIIFQDCCBTwwZgYJKoZIhvcNAQUNMFkwOAYJKoZIhvcNAQUM
+          MCsEFJuEIlCN5hW0jQOT83azNVZXblSQAgInEAIBIDAMBggqhkiG9w0CCQUAMB0GCWCGSAFlAwQB
+          KgQQYWlYGrK2qXn0r9ZoPIyraASCBNCptluQVyCoHJBUmz1AHIY08VBHYbFCTsOMQjpRUnv3qiA9
+          K+UbfH6XnbhOcJpgwWfib3pLd88VWVa9WdpAvSTVGScz40Qpg/E44FJ7soLntxDMCVOdbzAK7t3G
+          4wLHtCylLcTVZjitfR9U3NYoCViw7p78b4qinO5bmftzLA1M+y2I+VL0GLH6W2vabzf9qPWLx+qr
+          al82fcIoRqAn/l9bNiVTK6iyVzVXFPAb8+D01Vfp+39DzAnQzx5j3UVIpPVGJVZ+yC9x8pHiqkjt
+          JPqriZxAj52M+NGv3+nP3YHECcnse4Lts8Yae2tzg8tVU77ZlB/CouUAo6PvV44Ng22fJ3buptcI
+          GPDftHJcW2dMhGWy0PJOMgxcxUi7/306qTbLc5Rw3s4/Rx9H/ckRICcx13L2amb9Zb8BkRfK2Nvl
+          V4jCCHBBgbWytzS4zszutIQT5XIKPpYNs2IFqIiLqaOSVEeqi4pZEkBJGfS3gkSC1FXrXyar6XYH
+          6VZrA/gTz33q/ThwfQ7m9gyKxxCSPCVmuX1or/CAyrSjowg76JNcM2FWy+h8+o3gGKJutupfTpV/
+          +xSemwdSWl73J0fmj1Ql2rNJux4Hs1E43IUB3Ody9jdD0Rg/4UN8R9ns5qtv6hVxVS7xy0DSjDtx
+          oAw/ndipED49+62B2UKp2DEu3GXKyyHpwMLH57myGBLiYLd6lauOL1v+t5AmPqGWLhp0TgIWYcJz
+          H4JOjiQHNqodZQw2F0jsUwjt99FDnJVKCghfNvRiC21Qem0THywBMpNCbXtPo2PglhfxvRy4Pjk8
+          jJuR6YlVt5NFchs/VHzGIfiD7GwTVWemDduyKokM2qai8VBkH2+JRP8gvtrWFiC1QzJqN/aJ5JhD
+          sdvruG5D9Yoo0M02EMgOF1n5fBMMsIeAqRW+ECmkWELwfaRyGGAoMYGhsOM65ffjohjybLCGywjM
+          2e2gd4e5zfr1+CiTr5Mq83FEAj6nc+fT4+AHcpYOKEIHQzEVuWRYBDUtl2mcmGWM7IPfjTDha9oJ
+          DyteQbOea3Rb47y/ON8f1+xna76zy4/2lv8fLEve7243LkvsL3Urr04DsnJOcKF9sFvsuLN/T85A
+          0il3wa7JgJbqWfPGuTb7D441Gt6rrNyPcFexpCsAB4DVZw5Vu3Gtl0XorstPWYdbzeALXARFGHe6
+          ZT/XhWzIp+MV5ge9vL2Ktg4HjYi0R0LcaXau6hhOUseRRPKPLKx/cSC4i8TpSVYcBBMs6GXkMufu
+          RxEwlRrSDKPLOT2wi3huEqzv/wBWjGRMAY0XqXIpsWZx7bBNV4ooW0V4PcrCSrOJpdxqrKfJa0yW
+          WachpFkpoUEvf0P4e6d7VJ43F3RXoiY69ZMSrI/AnShfsemBDtFXl9BPkuP4tzgk67r/vJ03JTdN
+          RBp0IFYabqB+/zPifFK45mTSuFQsAxEkMw6rycY68DksxBDP2kqpLY7kFHxPbjAj8oP48b9C+aTl
+          fXbwVn/PZUdnV5dMq5bkozZGnbgVvnsgaiBI40OvPNBrrBliNge//DEFO4xxvd8ATIrVCKSChV8s
+          jPhvMfdLIrgRIdKD2fQJ18MdbrWZjV3b7+FWAd/3/jgdTSZ1obR6cE5/vznm9Hiavd2l2YPxT6dk
+          GTE6MBUGCSqGSIb3DQEJFDEIHgYAZQBuAGEwIQYJKoZIhvcNAQkVMRQEElRpbWUgMTc5ODQxMzM1
+          NDU3OTCCBAEGCSqGSIb3DQEHBqCCA/IwggPuAgEAMIID5wYJKoZIhvcNAQcBMGYGCSqGSIb3DQEF
+          DTBZMDgGCSqGSIb3DQEFDDArBBQ7TNSOByCyy8HeXKjv+3SzHPRYEAICJxACASAwDAYIKoZIhvcN
+          AgkFADAdBglghkgBZQMEASoEEFJPEZqyK4Jyh5B81XkA9lqAggNwvoVynsXoaO4PYk8NSnEq/jHC
+          E3bTgu41F43h4PYO3I4Dn2HCzYfZG8hz/Z6Orkd4LvaBsLXM1vzyAzlUb+jURnKdfRDr2JIq6UKo
+          wFO+xUUIeV5EflPT4bcvIYw+Cxpr5PFX0d1BjwLcsgpGAV+EXXB0LUYdo74ctDUIDbY8u3NTotyv
+          FcKpwZQq0XylO8pzWElPqWpvlHo8BzXSw16wBlNp1z4io5AVDzvqvy7yjE6MNtLusc0m+JteDb+w
+          BpggsoUMszRjq2ODhkmER/0pMieQxTP+izPwH2jVBKwmnQLgy2eqf7VmExGFqtFsZIKWUefLkGV/
+          gmH6zxw5ttSqCQVZeQtvJplM5C6y+m5iiZaiGV+QquImDV5UnV38MuA7NDeXChjqaBMZQ/5diNHh
+          widGULBesW5PWoob04buNofiHY2DdBqm6nAmW3m/c47LCRq4PgcxAWJwn88oFCUysyJ1Ct4f7QdL
+          NjLNpaGM4XTFamFML/ZaR9bGUBqeXm+IelS3oCGf5kxWbodNi4WYq4X/cspugAGryEV+MSc3T6Dh
+          q+TtGOdFF5zhfVaaPCHcBrxvnAH/0W6v8Y+FvewMmENNaKLbH6m5ekl+7b/R1/kaGkYKQOjO2762
+          i/KmGIKoIvID51EsL/pv+2tksjXA6dx1TEnbaLhuISCwD025871OssEnx0pZx8VmZONl/0Rdpev5
+          mB9BA2m6qDqgOQCXPcG1HNoSv8fJnzWf5dM/q1j0mZGKGEI32pjsx0DtwsffnjHfuWG92fmo2Aun
+          PBD7JBDALYrKR1Fzj5kJlnmUt8QxUezBgMhEcMAwWVIpse+EOeTIbMB1qNe1nOTfL2oD8kFzrYFd
+          YfU+rLIS3bEclGiX2jJ0MiIMRTnce1Yvocv8CVdKhS6vx9In9TQaEqO6KQ5U1SPDhhGdVp3UbGn3
+          3jMMLNP2J2jxYSRlJVG4j1acLszLqaIGXaLPOYQspCVYvnG11mwtmcjkAbR79f83+D4R8S6reorw
+          c2Jtz56fgGODIYYnNMzBNUSqYa9BizMU0cnR70+9OvNZ6xpR0KtVykWNKPlfW3An0kFrHcK9cTEA
+          JW+MCgKhwn0QJjw4ffxJaDfNfMZ2s361VTc+yu8rokLiDQDitDqKkcUdrinfrYTF0qglvMInFtHY
+          qXIXijpvXDBNMDEwDQYJYIZIAWUDBAIBBQAEIBcAGdY42YAF5zV9HN7fnE/sENldUHlJ6ldKI30G
+          SEpRBBRFAousk7vUQ8nqn2thbtkj8F2cxgICJxA=
+          EOF_ENA
+
+      - name: Tulis Manifest, tema, dan ikon
+        run: |
+          mkdir -p app/src/main
+          cat > app/src/main/AndroidManifest.xml <<'EOF_ENA'
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <application
+                  android:label="MY Expresions"
+                  android:icon="@mipmap/ic_launcher"
+                  android:roundIcon="@mipmap/ic_launcher"
+                  android:allowBackup="true"
+                  android:theme="@style/AppTheme">
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true"
+                      android:screenOrientation="portrait"
+                      android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
+                      android:windowSoftInputMode="adjustResize">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF_ENA
+          mkdir -p app/src/main/res/drawable
+          cat > app/src/main/res/drawable/ic_bg.xml <<'EOF_ENA'
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              xmlns:aapt="http://schemas.android.com/aapt"
+              android:width="108dp" android:height="108dp"
+              android:viewportWidth="108" android:viewportHeight="108">
+              <path android:pathData="M0,0h108v108h-108z">
+                  <aapt:attr name="android:fillColor">
+                      <gradient android:type="linear" android:startX="0" android:startY="0"
+                          android:endX="108" android:endY="108"
+                          android:startColor="#C9BEFF" android:endColor="#9FDCD6" />
+                  </aapt:attr>
+              </path>
+              <path android:fillColor="#33FFFFFF" android:pathData="M54,58m-38,0a38,38 0,1 1,76 0a38,38 0,1 1,-76 0" />
+          </vector>
+          EOF_ENA
+          mkdir -p app/src/main/res/drawable
+          cat > app/src/main/res/drawable/ic_fg.xml <<'EOF_ENA'
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp" android:height="108dp"
+              android:viewportWidth="108" android:viewportHeight="108">
+              <path android:fillColor="#5FBF9F" android:pathData="M54,36C52,27 44,24 38,26C39,33 46,38 54,36Z" />
+              <path android:fillColor="#7ED3B2" android:pathData="M54,36C55,27 62,22 70,24C69,32 62,37 54,36Z" />
+              <path android:fillColor="#FFF1E6" android:pathData="M54,34C71,34 82,47 82,62C82,76 71,83 54,83C37,83 26,76 26,62C26,47 37,34 54,34Z" />
+              <path android:fillColor="#3D3461" android:pathData="M43,59m-4.5,0a4.5,5.5 0,1 1,9 0a4.5,5.5 0,1 1,-9 0" />
+              <path android:fillColor="#3D3461" android:pathData="M65,59m-4.5,0a4.5,5.5 0,1 1,9 0a4.5,5.5 0,1 1,-9 0" />
+              <path android:fillColor="#FFFFFF" android:pathData="M44.5,57m-1.7,0a1.7,1.7 0,1 1,3.4 0a1.7,1.7 0,1 1,-3.4 0" />
+              <path android:fillColor="#FFFFFF" android:pathData="M66.5,57m-1.7,0a1.7,1.7 0,1 1,3.4 0a1.7,1.7 0,1 1,-3.4 0" />
+              <path android:fillColor="#FFB3BA" android:pathData="M35,68m-5,0a5,3 0,1 1,10 0a5,3 0,1 1,-10 0" />
+              <path android:fillColor="#FFB3BA" android:pathData="M73,68m-5,0a5,3 0,1 1,10 0a5,3 0,1 1,-10 0" />
+              <path android:strokeColor="#3D3461" android:strokeWidth="2.4" android:strokeLineCap="round" android:fillColor="#00000000" android:pathData="M49,67Q54,73 59,67" />
+          </vector>
+          EOF_ENA
+          mkdir -p app/src/main/res/mipmap-anydpi-v26
+          cat > app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'EOF_ENA'
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@drawable/ic_bg" />
+              <foreground android:drawable="@drawable/ic_fg" />
+          </adaptive-icon>
+          EOF_ENA
+          mkdir -p app/src/main/res/mipmap
+          cat > app/src/main/res/mipmap/ic_launcher.xml <<'EOF_ENA'
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="48dp" android:height="48dp"
+              android:viewportWidth="108" android:viewportHeight="108">
+              <path android:fillColor="#B9B8F5" android:pathData="M54,54m-52,0a52,52 0,1 1,104 0a52,52 0,1 1,-104 0" />
+              <path android:fillColor="#5FBF9F" android:pathData="M54,36C52,27 44,24 38,26C39,33 46,38 54,36Z" />
+              <path android:fillColor="#7ED3B2" android:pathData="M54,36C55,27 62,22 70,24C69,32 62,37 54,36Z" />
+              <path android:fillColor="#FFF1E6" android:pathData="M54,34C71,34 82,47 82,62C82,76 71,83 54,83C37,83 26,76 26,62C26,47 37,34 54,34Z" />
+              <path android:fillColor="#3D3461" android:pathData="M43,59m-4.5,0a4.5,5.5 0,1 1,9 0a4.5,5.5 0,1 1,-9 0" />
+              <path android:fillColor="#3D3461" android:pathData="M65,59m-4.5,0a4.5,5.5 0,1 1,9 0a4.5,5.5 0,1 1,-9 0" />
+              <path android:fillColor="#FFFFFF" android:pathData="M44.5,57m-1.7,0a1.7,1.7 0,1 1,3.4 0a1.7,1.7 0,1 1,-3.4 0" />
+              <path android:fillColor="#FFFFFF" android:pathData="M66.5,57m-1.7,0a1.7,1.7 0,1 1,3.4 0a1.7,1.7 0,1 1,-3.4 0" />
+              <path android:fillColor="#FFB3BA" android:pathData="M35,68m-5,0a5,3 0,1 1,10 0a5,3 0,1 1,-10 0" />
+              <path android:fillColor="#FFB3BA" android:pathData="M73,68m-5,0a5,3 0,1 1,10 0a5,3 0,1 1,-10 0" />
+              <path android:strokeColor="#3D3461" android:strokeWidth="2.4" android:strokeLineCap="round" android:fillColor="#00000000" android:pathData="M49,67Q54,73 59,67" />
+          </vector>
+          EOF_ENA
+          mkdir -p app/src/main/res/values
+          cat > app/src/main/res/values/styles.xml <<'EOF_ENA'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <style name="AppTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+                  <item name="android:colorAccent">#7E73C9</item>
+                  <item name="android:statusBarColor">#EDEAFF</item>
+                  <item name="android:windowLightStatusBar">true</item>
+                  <item name="android:windowBackground">@android:color/white</item>
+              </style>
+          </resources>
+          EOF_ENA
+
+      - name: Tulis kode Java
+        run: |
+          mkdir -p app/src/main/java/com/rigan/myexpresions
+          cat > app/src/main/java/com/rigan/myexpresions/Calm.java <<'EOF_ENA'
+          package com.rigan.myexpresions;
+
+          import android.content.Context;
+          import android.graphics.Canvas;
+          import android.graphics.Color;
+          import android.graphics.Paint;
+          import android.media.AudioAttributes;
+          import android.media.AudioFormat;
+          import android.media.AudioTrack;
+          import android.os.SystemClock;
+          import android.view.HapticFeedbackConstants;
+          import android.view.MotionEvent;
+          import android.view.View;
+          import java.util.Random;
+
+          final class Calm {
+
+              /** Lingkaran napas: tarik, tahan, hembus, jeda (detik). */
+              static final class Breath extends View {
+                  private final int[] sec;
+                  private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+                  private final long start = SystemClock.uptimeMillis();
+                  private final String[] words = {"Tarik napas", "Tahan", "Hembuskan pelan", "Jeda"};
+
+                  Breath(Context c, int[] seconds) {
+                      super(c);
+                      sec = seconds;
+                  }
+
+                  @Override
+                  protected void onDraw(Canvas c) {
+                      int total = sec[0] + sec[1] + sec[2] + sec[3];
+                      float elapsed = (SystemClock.uptimeMillis() - start) / 1000f;
+                      float t = elapsed % total;
+                      int phase = 0;
+                      while (t >= sec[phase]) {
+                          t -= sec[phase];
+                          phase++;
+                      }
+                      float f = t / sec[phase];
+                      float ease = (float) (0.5 - 0.5 * Math.cos(Math.PI * f));
+                      float size = phase == 0 ? ease : phase == 1 ? 1 : phase == 2 ? 1 - ease : 0;
+                      float cx = getWidth() / 2f, cy = getHeight() / 2f;
+                      float max = Math.min(cx, cy);
+                      float rad = max * (0.45f + 0.5f * size);
+                      p.setColor(Color.argb(50, 126, 115, 201));
+                      c.drawCircle(cx, cy, rad, p);
+                      p.setColor(Color.argb(90, 126, 115, 201));
+                      c.drawCircle(cx, cy, rad * 0.75f, p);
+                      p.setColor(Color.WHITE);
+                      c.drawCircle(cx, cy, max * 0.4f, p);
+                      p.setColor(Ui.INK);
+                      p.setTextAlign(Paint.Align.CENTER);
+                      p.setTextSize(Ui.dp(getContext(), 14));
+                      c.drawText(words[phase], cx, cy - Ui.dp(getContext(), 4), p);
+                      p.setTextSize(Ui.dp(getContext(), 22));
+                      c.drawText(String.valueOf((int) Math.ceil(sec[phase] - t)), cx, cy + Ui.dp(getContext(), 24), p);
+                      postInvalidateDelayed(16);
+                  }
+              }
+
+              /** Pecahin gelembung satu-satu. */
+              static final class Bubbles extends View {
+                  private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+                  private final Random rnd = new Random();
+                  private final float[][] b = new float[12][4];
+                  private boolean ready = false;
+                  private int popped = 0;
+
+                  Bubbles(Context c) {
+                      super(c);
+                  }
+
+                  private void reset(float[] q, boolean anywhere) {
+                      q[2] = Ui.dp(getContext(), 24 + rnd.nextInt(22));
+                      q[0] = q[2] + rnd.nextFloat() * Math.max(1, getWidth() - 2 * q[2]);
+                      q[1] = anywhere ? rnd.nextFloat() * getHeight() : getHeight() + q[2];
+                      q[3] = Ui.dp(getContext(), 0.4f + rnd.nextFloat());
+                  }
+
+                  @Override
+                  protected void onDraw(Canvas c) {
+                      if (!ready) {
+                          for (float[] q : b) reset(q, true);
+                          ready = true;
+                      }
+                      for (float[] q : b) {
+                          q[1] -= q[3];
+                          if (q[1] < -q[2]) reset(q, false);
+                          p.setColor(Color.argb(95, 126, 150, 230));
+                          c.drawCircle(q[0], q[1], q[2], p);
+                          p.setColor(Color.argb(190, 255, 255, 255));
+                          c.drawCircle(q[0] - q[2] * 0.35f, q[1] - q[2] * 0.35f, q[2] * 0.18f, p);
+                      }
+                      p.setColor(Ui.INK);
+                      p.setTextSize(Ui.dp(getContext(), 16));
+                      p.setTextAlign(Paint.Align.CENTER);
+                      c.drawText("Pecah: " + popped, getWidth() / 2f, Ui.dp(getContext(), 26), p);
+                      postInvalidateDelayed(16);
+                  }
+
+                  @Override
+                  public boolean onTouchEvent(MotionEvent e) {
+                      if (e.getAction() == MotionEvent.ACTION_DOWN) {
+                          getParent().requestDisallowInterceptTouchEvent(true);
+                          for (float[] q : b) {
+                              if (Math.hypot(e.getX() - q[0], e.getY() - q[1]) <= q[2]) {
+                                  popped++;
+                                  performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                                  reset(q, false);
+                                  break;
+                              }
+                          }
+                      }
+                      return true;
+                  }
+              }
+
+              /** Suara alam buatan (tanpa file audio). 0 = hujan, 1 = ombak, 2 = angin. */
+              static final class Sound {
+                  private volatile boolean on = false;
+                  private Thread thread;
+
+                  void play(final int kind) {
+                      stop();
+                      on = true;
+                      thread = new Thread(() -> loop(kind));
+                      thread.start();
+                  }
+
+                  void stop() {
+                      on = false;
+                      if (thread != null) {
+                          try {
+                              thread.join(600);
+                          } catch (InterruptedException ex) {
+                              Thread.currentThread().interrupt();
+                          }
+                          thread = null;
+                      }
+                  }
+
+                  private void loop(int kind) {
+                      int rate = 22050;
+                      int min = AudioTrack.getMinBufferSize(rate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT);
+                      AudioTrack track = new AudioTrack.Builder()
+                              .setAudioAttributes(new AudioAttributes.Builder()
+                                      .setUsage(AudioAttributes.USAGE_MEDIA)
+                                      .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                                      .build())
+                              .setAudioFormat(new AudioFormat.Builder()
+                                      .setSampleRate(rate)
+                                      .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                                      .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                                      .build())
+                              .setBufferSizeInBytes(Math.max(min, 4096))
+                              .build();
+                      track.play();
+                      Random r = new Random();
+                      short[] buf = new short[1024];
+                      double low = 0;
+                      long n = 0;
+                      while (on) {
+                          for (int i = 0; i < buf.length; i++, n++) {
+                              double white = r.nextDouble() * 2 - 1;
+                              double sec = n / (double) rate;
+                              double s;
+                              if (kind == 0) {
+                                  low += 0.25 * (white - low);
+                                  s = low * 0.35 + (r.nextInt(900) == 0 ? white * 0.3 : 0);
+                              } else if (kind == 1) {
+                                  low += 0.05 * (white - low);
+                                  double wave = 0.5 - 0.5 * Math.cos(2 * Math.PI * sec / 8.0);
+                                  s = low * (0.25 + 1.6 * wave * wave);
+                              } else {
+                                  low += 0.015 * (white - low);
+                                  s = low * (2.0 + Math.sin(sec * 0.7));
+                              }
+                              double fade = Math.min(1.0, sec / 2.0);
+                              buf[i] = (short) (Math.max(-1, Math.min(1, s * fade)) * 14000);
+                          }
+                          track.write(buf, 0, buf.length);
+                      }
+                      track.stop();
+                      track.release();
+                  }
+              }
+          }
+          EOF_ENA
+          mkdir -p app/src/main/java/com/rigan/myexpresions
+          cat > app/src/main/java/com/rigan/myexpresions/Charts.java <<'EOF_ENA'
+          package com.rigan.myexpresions;
+
+          import android.content.Context;
+          import android.graphics.Canvas;
+          import android.graphics.Color;
+          import android.graphics.Paint;
+          import android.graphics.Path;
+          import android.graphics.RectF;
+          import android.view.View;
+
+          final class Charts {
+              private static Paint paint(Context c) {
+                  Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+                  p.setTextSize(Ui.dp(c, 11));
+                  p.setTextAlign(Paint.Align.CENTER);
+                  return p;
+              }
+
+              /** Donat sebaran mood. */
+              static final class Donut extends View {
+                  private final int[] v;
+                  private final Paint p;
+                  private float grow = 0;
+
+                  Donut(Context c, int[] values) {
+                      super(c);
+                      v = values;
+                      p = paint(c);
+                  }
+
+                  @Override
+                  protected void onDraw(Canvas c) {
+                      int total = v[0] + v[1] + v[2];
+                      float cx = getWidth() / 2f, cy = getHeight() / 2f;
+                      float rad = Math.min(cx, cy) - Ui.dp(getContext(), 16);
+                      RectF r = new RectF(cx - rad, cy - rad, cx + rad, cy + rad);
+                      p.setStyle(Paint.Style.STROKE);
+                      p.setStrokeWidth(Ui.dp(getContext(), 22));
+                      p.setColor(Color.rgb(237, 234, 250));
+                      c.drawArc(r, 0, 360, false, p);
+                      float start = -90;
+                      for (int i = 0; i < 3 && total > 0; i++) {
+                          float sweep = 360f * v[i] / total * grow;
+                          p.setColor(Ui.MOOD[i]);
+                          c.drawArc(r, start, sweep, false, p);
+                          start += sweep;
+                      }
+                      p.setStyle(Paint.Style.FILL);
+                      p.setColor(Ui.INK);
+                      p.setTextSize(Ui.dp(getContext(), 28));
+                      c.drawText(String.valueOf(total), cx, cy + Ui.dp(getContext(), 4), p);
+                      p.setTextSize(Ui.dp(getContext(), 11));
+                      c.drawText("check-in", cx, cy + Ui.dp(getContext(), 22), p);
+                      if (grow < 1) {
+                          grow = Math.min(1, grow + 0.05f);
+                          postInvalidateDelayed(16);
+                      }
+                  }
+              }
+
+              /** Garis skor harian (0-100). Nilai -1 berarti hari tanpa data. */
+              static final class Line extends View {
+                  private final int[] v;
+                  private final String first, last;
+                  private final Paint p;
+
+                  Line(Context c, int[] values, String firstLabel, String lastLabel) {
+                      super(c);
+                      v = values;
+                      first = firstLabel;
+                      last = lastLabel;
+                      p = paint(c);
+                  }
+
+                  @Override
+                  protected void onDraw(Canvas c) {
+                      float left = Ui.dp(getContext(), 30), right = getWidth() - Ui.dp(getContext(), 8);
+                      float top = Ui.dp(getContext(), 10), bot = getHeight() - Ui.dp(getContext(), 22);
+                      p.setStyle(Paint.Style.FILL);
+                      p.setStrokeWidth(Ui.dp(getContext(), 1));
+                      for (int g = 0; g <= 100; g += 50) {
+                          float y = bot - (bot - top) * g / 100f;
+                          p.setColor(Color.rgb(228, 225, 242));
+                          c.drawLine(left, y, right, y, p);
+                          p.setColor(Ui.SOFT);
+                          c.drawText(String.valueOf(g), Ui.dp(getContext(), 12), y + Ui.dp(getContext(), 4), p);
+                      }
+                      p.setTextAlign(Paint.Align.LEFT);
+                      c.drawText(first, left, getHeight() - Ui.dp(getContext(), 4), p);
+                      p.setTextAlign(Paint.Align.RIGHT);
+                      c.drawText(last, right, getHeight() - Ui.dp(getContext(), 4), p);
+                      p.setTextAlign(Paint.Align.CENTER);
+                      Path path = new Path();
+                      boolean started = false;
+                      float step = v.length > 1 ? (right - left - Ui.dp(getContext(), 8)) / (v.length - 1) : 0;
+                      for (int i = 0; i < v.length; i++) {
+                          if (v[i] < 0) continue;
+                          float x = left + Ui.dp(getContext(), 4) + step * i;
+                          float y = bot - (bot - top) * v[i] / 100f;
+                          if (started) path.lineTo(x, y);
+                          else path.moveTo(x, y);
+                          started = true;
+                          p.setColor(Ui.PURPLE);
+                          c.drawCircle(x, y, Ui.dp(getContext(), 3.5f), p);
+                      }
+                      p.setStyle(Paint.Style.STROKE);
+                      p.setStrokeWidth(Ui.dp(getContext(), 2.5f));
+                      p.setColor(Ui.PURPLE);
+                      c.drawPath(path, p);
+                  }
+              }
+
+              /** Batang bertumpuk: jumlah mood per waktu dalam sehari. */
+              static final class Bars extends View {
+                  private final int[][] v;
+                  private final Paint p;
+                  private final String[] labels = {"Pagi", "Siang", "Sore", "Malam"};
+
+                  Bars(Context c, int[][] values) {
+                      super(c);
+                      v = values;
+                      p = paint(c);
+                  }
+
+                  @Override
+                  protected void onDraw(Canvas c) {
+                      int max = 1;
+                      for (int[] b : v) max = Math.max(max, b[0] + b[1] + b[2]);
+                      float slot = getWidth() / 4f;
+                      float bot = getHeight() - Ui.dp(getContext(), 22);
+                      float unit = (bot - Ui.dp(getContext(), 18)) / max;
+                      for (int i = 0; i < 4; i++) {
+                          float y = bot;
+                          float cx = slot * i + slot / 2;
+                          for (int m = 0; m < 3; m++) {
+                              float h = v[i][m] * unit;
+                              p.setColor(Ui.MOOD[m]);
+                              c.drawRect(cx - slot * 0.22f, y - h, cx + slot * 0.22f, y, p);
+                              y -= h;
+                          }
+                          p.setColor(Ui.SOFT);
+                          c.drawText(String.valueOf(v[i][0] + v[i][1] + v[i][2]), cx, y - Ui.dp(getContext(), 5), p);
+                          c.drawText(labels[i], cx, getHeight() - Ui.dp(getContext(), 5), p);
+                      }
+                  }
+              }
+
+              /** Kalender warna 35 hari terakhir, mood dominan per hari (-1 = kosong). */
+              static final class Heat extends View {
+                  private final int[] v;
+                  private final Paint p;
+
+                  Heat(Context c, int[] values) {
+                      super(c);
+                      v = values;
+                      p = paint(c);
+                  }
+
+                  @Override
+                  protected void onDraw(Canvas c) {
+                      float w = getWidth() / 7f, h = getHeight() / 5f;
+                      float gap = Ui.dp(getContext(), 3);
+                      for (int i = 0; i < v.length; i++) {
+                          float x = (i % 7) * w, y = (i / 7) * h;
+                          p.setColor(v[i] < 0 ? Color.rgb(237, 234, 250) : Ui.MOOD[v[i]]);
+                          RectF r = new RectF(x + gap, y + gap, x + w - gap, y + h - gap);
+                          c.drawRoundRect(r, gap * 2, gap * 2, p);
+                      }
+                  }
+              }
+          }
+          EOF_ENA
+          mkdir -p app/src/main/java/com/rigan/myexpresions
+          cat > app/src/main/java/com/rigan/myexpresions/EnaView.java <<'EOF_ENA'
+          package com.rigan.myexpresions;
+
+          import android.content.Context;
+          import android.graphics.Canvas;
+          import android.graphics.Color;
+          import android.graphics.Paint;
+          import android.graphics.Path;
+          import android.graphics.RectF;
+          import android.os.SystemClock;
+          import android.view.View;
+
+          /** Ena: si tunas kecil, maskot MY Expresions. */
+          final class EnaView extends View {
+              static final int HAPPY = 0, BORED = 1, ANGRY = 2, CALM = 3;
+
+              private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+              private final Path path = new Path();
+              private final RectF r = new RectF();
+              private int face = HAPPY;
+              private long poked = 0;
+
+              EnaView(Context c) {
+                  super(c);
+              }
+
+              void setFace(int f) {
+                  face = f;
+                  poke();
+              }
+
+              void poke() {
+                  poked = SystemClock.uptimeMillis();
+                  invalidate();
+              }
+
+              @Override
+              protected void onDraw(Canvas c) {
+                  long now = SystemClock.uptimeMillis();
+                  float s = Math.min(getWidth(), getHeight()) / 100f;
+                  float bob = (float) Math.sin(now / 700.0) * 2f;
+                  float since = (now - poked) / 1000f;
+                  float squash = since < 1f ? (float) (Math.sin(since * 18) * 0.08 * (1 - since)) : 0f;
+                  c.save();
+                  c.translate(getWidth() / 2f, getHeight() / 2f);
+                  c.scale(s, s);
+
+                  fill(Color.argb(35, 61, 52, 97));
+                  oval(c, 0, 43, 27 - bob, 4);
+                  c.translate(0, bob);
+                  c.scale(1 + squash, 1 - squash);
+
+                  float sway = (float) Math.sin(now / 500.0) * 3f;
+                  fill(Color.rgb(95, 191, 159));
+                  path.reset();
+                  path.moveTo(0, -24);
+                  path.cubicTo(-3, -36, -12 + sway, -41, -20 + sway, -38);
+                  path.cubicTo(-18 + sway, -29, -10, -22, 0, -24);
+                  c.drawPath(path, p);
+                  fill(Color.rgb(126, 211, 178));
+                  path.reset();
+                  path.moveTo(0, -24);
+                  path.cubicTo(1, -37, 11 + sway, -45, 22 + sway, -41);
+                  path.cubicTo(20 + sway, -31, 11, -23, 0, -24);
+                  c.drawPath(path, p);
+
+                  fill(face == ANGRY ? Color.rgb(255, 214, 204) : Color.rgb(255, 241, 230));
+                  path.reset();
+                  path.moveTo(0, -27);
+                  path.cubicTo(24, -27, 40, -8, 40, 13);
+                  path.cubicTo(40, 32, 24, 41, 0, 41);
+                  path.cubicTo(-24, 41, -40, 32, -40, 13);
+                  path.cubicTo(-40, -8, -24, -27, 0, -27);
+                  c.drawPath(path, p);
+
+                  fill(Color.argb(170, 255, 160, 170));
+                  oval(c, -26, 20, 7, 4);
+                  oval(c, 26, 20, 7, 4);
+
+                  boolean blink = now % 3800 < 140;
+                  for (int side = -1; side <= 1; side += 2) {
+                      float x = side * 15;
+                      if (face == CALM || blink) {
+                          line(2.6f);
+                          r.set(x - 6, 3, x + 6, 13);
+                          c.drawArc(r, 20, 140, false, p);
+                      } else {
+                          fill(Ui.INK);
+                          oval(c, x, 9, 6, face == BORED ? 4 : 7.5f);
+                          fill(Color.WHITE);
+                          oval(c, x + 2, face == BORED ? 8 : 6, 2.2f, 2.2f);
+                          if (face == BORED) {
+                              line(2.6f);
+                              c.drawLine(x - 8, 5, x + 8, 5, p);
+                          }
+                          if (face == ANGRY) {
+                              line(3f);
+                              c.drawLine(x + side * 8, -5, x - side * 6, 0, p);
+                          }
+                      }
+                  }
+
+                  line(2.8f);
+                  if (face == BORED) {
+                      c.drawLine(-6, 24, 6, 24, p);
+                  } else if (face == ANGRY) {
+                      r.set(-8, 23, 8, 35);
+                      c.drawArc(r, 205, 130, false, p);
+                  } else {
+                      r.set(-9, 13, 9, 27);
+                      c.drawArc(r, 30, 120, false, p);
+                  }
+                  c.restore();
+                  postInvalidateDelayed(32);
+              }
+
+              private void fill(int color) {
+                  p.setStyle(Paint.Style.FILL);
+                  p.setColor(color);
+              }
+
+              private void line(float w) {
+                  p.setStyle(Paint.Style.STROKE);
+                  p.setStrokeWidth(w);
+                  p.setStrokeCap(Paint.Cap.ROUND);
+                  p.setColor(Ui.INK);
+              }
+
+              private void oval(Canvas c, float x, float y, float rx, float ry) {
+                  r.set(x - rx, y - ry, x + rx, y + ry);
+                  c.drawOval(r, p);
+              }
+          }
+          EOF_ENA
+          mkdir -p app/src/main/java/com/rigan/myexpresions
+          cat > app/src/main/java/com/rigan/myexpresions/MainActivity.java <<'EOF_ENA'
+          package com.rigan.myexpresions;
+
+          import android.app.Activity;
+          import android.app.AlertDialog;
+          import android.content.Intent;
+          import android.graphics.Color;
+          import android.os.Bundle;
+          import android.text.InputType;
+          import android.view.Gravity;
+          import android.view.View;
+          import android.view.WindowManager;
+          import android.widget.EditText;
+          import android.widget.FrameLayout;
+          import android.widget.LinearLayout;
+          import android.widget.ScrollView;
+          import android.widget.SeekBar;
+          import android.widget.TextView;
+          import android.widget.Toast;
+          import java.text.SimpleDateFormat;
+          import java.util.ArrayList;
+          import java.util.Calendar;
+          import java.util.Date;
+          import java.util.List;
+          import java.util.Locale;
+
+          public class MainActivity extends Activity {
+              private static final String[] TAGS = {"Sekolah", "Kerja", "Keluarga", "Teman", "Kesehatan", "Diri sendiri", "Lainnya"};
+              private static final Locale ID = new Locale("id", "ID");
+
+              private Store store;
+              private SkyView sky;
+              private LinearLayout page;
+              private ScrollView scroll;
+              private final TextView[] tabs = new TextView[4];
+              private final Calm.Sound sound = new Calm.Sound();
+              private int tab = 0;
+              private int range = 7;
+              private boolean inTool = false;
+
+              @Override
+              protected void onCreate(Bundle state) {
+                  super.onCreate(state);
+                  store = new Store(this);
+                  FrameLayout root = new FrameLayout(this);
+                  sky = new SkyView(this);
+                  root.addView(sky, new FrameLayout.LayoutParams(-1, -1));
+
+                  LinearLayout main = Ui.column(this);
+                  scroll = new ScrollView(this);
+                  scroll.setClipToPadding(false);
+                  page = Ui.column(this);
+                  page.setPadding(dp(20), dp(18), dp(20), dp(24));
+                  scroll.addView(page);
+                  main.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+
+                  LinearLayout nav = new LinearLayout(this);
+                  nav.setBackground(Ui.round(Color.argb(240, 255, 255, 255), dp(28)));
+                  nav.setPadding(dp(6), dp(6), dp(6), dp(6));
+                  String[] names = {"\uD83C\uDF31\nBeranda", "\uD83D\uDCD6\nDiary", "\uD83D\uDCCA\nStatistik", "\uD83C\uDF19\nTenang"};
+                  for (int i = 0; i < 4; i++) {
+                      final int n = i;
+                      tabs[i] = Ui.text(this, names[i], 12, Ui.INK, true);
+                      tabs[i].setGravity(Gravity.CENTER);
+                      tabs[i].setPadding(0, dp(6), 0, dp(6));
+                      tabs[i].setOnClickListener(v -> show(n));
+                      Ui.springy(tabs[i]);
+                      nav.addView(tabs[i], new LinearLayout.LayoutParams(0, -2, 1));
+                  }
+                  LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(-1, -2);
+                  np.setMargins(dp(14), 0, dp(14), dp(12));
+                  main.addView(nav, np);
+                  root.addView(main, new FrameLayout.LayoutParams(-1, -1));
+                  setContentView(root);
+                  show(0);
+              }
+
+              private int dp(float v) {
+                  return Ui.dp(this, v);
+              }
+
+              private void add(View v, int top) {
+                  page.addView(v, Ui.lp(this, top));
+              }
+
+              private TextView label(String s, float size, int color, boolean bold) {
+                  return Ui.text(this, s, size, color, bold);
+              }
+
+              private void reset() {
+                  sound.stop();
+                  getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                  inTool = false;
+                  page.removeAllViews();
+                  scroll.scrollTo(0, 0);
+                  page.setAlpha(0f);
+                  page.setTranslationY(dp(18));
+                  page.animate().alpha(1f).translationY(0f).setDuration(420).start();
+              }
+
+              private void show(int n) {
+                  tab = n;
+                  reset();
+                  for (int i = 0; i < 4; i++) {
+                      tabs[i].setBackground(i == n ? Ui.round(Color.rgb(229, 225, 255), dp(22)) : null);
+                  }
+                  List<Store.Entry> moods = store.load("moods");
+                  int mood = moods.isEmpty() ? 0 : moods.get(moods.size() - 1).mood;
+                  sky.setMood(n == 3 ? 3 : mood);
+                  if (n == 0) home(moods);
+                  else if (n == 1) diary();
+                  else if (n == 2) stats(moods);
+                  else calm();
+              }
+
+              // ---------------- Beranda ----------------
+
+              private void home(List<Store.Entry> moods) {
+                  int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
+                  String hello = hour < 11 ? "Selamat pagi" : hour < 15 ? "Selamat siang" : hour < 18 ? "Selamat sore" : "Selamat malam";
+                  add(label(hello + " \u2728", 26, Ui.INK, true), 4);
+                  add(label(new SimpleDateFormat("EEEE, d MMMM yyyy", ID).format(new Date()), 14, Ui.SOFT, false), 2);
+
+                  final EnaView ena = new EnaView(this);
+                  final TextView bubble = label("Hai, aku Ena! Hari ini hatimu lagi gimana?", 15, Ui.INK, false);
+                  bubble.setGravity(Gravity.CENTER);
+                  bubble.setBackground(Ui.round(Color.WHITE, dp(20)));
+                  bubble.setPadding(dp(18), dp(12), dp(18), dp(12));
+                  add(bubble, 14);
+                  page.addView(ena, new LinearLayout.LayoutParams(-1, dp(190)));
+                  final String[] chats = {
+                          "Hihi, geli! Aku di sini nemenin kamu.",
+                          "Nggak apa-apa kok ngerasain apa aja.",
+                          "Udah minum air belum hari ini?",
+                          "Pelan-pelan aja, kamu nggak lagi dikejar.",
+                          "Makasih udah mampir. Daunku jadi seger!"};
+                  ena.setOnClickListener(v -> {
+                      bubble.setText(chats[(int) (Math.random() * chats.length)]);
+                      ena.poke();
+                  });
+
+                  add(label("Mood kamu sekarang", 17, Ui.INK, true), 6);
+                  LinearLayout row = new LinearLayout(this);
+                  for (int i = 0; i < 3; i++) {
+                      final int m = i;
+                      TextView b = Ui.button(this, Ui.FACES[i] + "\n" + Ui.NAMES[i], Color.WHITE, Ui.INK, v -> {
+                          ena.setFace(m);
+                          sky.setMood(m);
+                          bubble.setText(m == 0 ? "Yeay! Simpan rasa enaknya ya."
+                                  : m == 1 ? "Bosen ya? Sini, kita cari hal kecil yang seru."
+                                  : "Aku ngerti, lagi panas ya. Tarik napas dulu bareng aku.");
+                          check(m);
+                      });
+                      b.setTextSize(16);
+                      b.setPadding(dp(4), dp(18), dp(4), dp(18));
+                      b.setElevation(dp(3));
+                      LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1);
+                      p.setMargins(dp(4), 0, dp(4), 0);
+                      row.addView(b, p);
+                  }
+                  add(row, 10);
+
+                  LinearLayout info = Ui.card(this);
+                  info.addView(label("\uD83D\uDD25 Streak " + Store.streak(moods) + " hari", 17, Ui.INK, true));
+                  String last = moods.isEmpty() ? "Belum ada check-in. Yuk mulai dari satu."
+                          : "Terakhir: " + Ui.NAMES[moods.get(moods.size() - 1).mood] + ", "
+                          + when(moods.get(moods.size() - 1).time);
+                  info.addView(label(last, 14, Ui.SOFT, false));
+                  add(info, 18);
+                  add(Ui.button(this, "\uD83C\uDF19 Masuk Mode Penenang", Ui.PURPLE, Color.WHITE, v -> show(3)), 14);
+              }
+
+              private void check(final int mood) {
+                  LinearLayout box = Ui.column(this);
+                  box.setPadding(dp(24), dp(8), dp(24), 0);
+                  final TextView lv = label("Seberapa kuat: 3 dari 5", 14, Ui.INK, false);
+                  box.addView(lv);
+                  final SeekBar bar = new SeekBar(this);
+                  bar.setMax(4);
+                  bar.setProgress(2);
+                  bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+                      @Override
+                      public void onProgressChanged(SeekBar s, int progress, boolean user) {
+                          lv.setText("Seberapa kuat: " + (progress + 1) + " dari 5");
+                      }
+
+                      @Override
+                      public void onStartTrackingTouch(SeekBar s) {
+                      }
+
+                      @Override
+                      public void onStopTrackingTouch(SeekBar s) {
+                      }
+                  });
+                  box.addView(bar);
+                  box.addView(label("Pemicunya apa?", 14, Ui.INK, false), Ui.lp(this, 12));
+                  final int[] pick = {TAGS.length - 1};
+                  final TextView tag = Ui.button(this, TAGS[pick[0]] + "  \u25BE", Color.rgb(237, 234, 255), Ui.INK, null);
+                  tag.setOnClickListener(v -> new AlertDialog.Builder(this)
+                          .setItems(TAGS, (d, which) -> {
+                              pick[0] = which;
+                              tag.setText(TAGS[which] + "  \u25BE");
+                          }).show());
+                  box.addView(tag, Ui.lp(this, 6));
+                  new AlertDialog.Builder(this)
+                          .setTitle(Ui.FACES[mood] + " " + Ui.NAMES[mood])
+                          .setView(box)
+                          .setPositiveButton("Simpan", (d, w) -> {
+                              Store.Entry e = new Store.Entry();
+                              e.time = System.currentTimeMillis();
+                              e.mood = mood;
+                              e.level = bar.getProgress() + 1;
+                              e.tag = TAGS[pick[0]];
+                              List<Store.Entry> list = store.load("moods");
+                              list.add(e);
+                              store.save("moods", list);
+                              toast("Tersimpan. Makasih udah jujur sama diri sendiri.");
+                              if (mood == 2) show(3);
+                              else show(0);
+                          })
+                          .setNegativeButton("Batal", (d, w) -> show(0))
+                          .show();
+              }
+
+              // ---------------- Diary ----------------
+
+              private void diary() {
+                  add(label("Diary-ku", 26, Ui.INK, true), 4);
+                  add(label("Cerita apa aja. Tersimpan di HP kamu.", 14, Ui.SOFT, false), 2);
+                  add(Ui.button(this, "\u270D\uFE0F Tulis cerita baru", Ui.PURPLE, Color.WHITE, v -> editor(-1)), 14);
+                  final List<Store.Entry> list = store.load("diary");
+                  if (list.isEmpty()) {
+                      EnaView ena = new EnaView(this);
+                      ena.setFace(EnaView.CALM);
+                      page.addView(ena, new LinearLayout.LayoutParams(-1, dp(170)));
+                      TextView t = label("Halaman masih kosong. Ena siap dengerin.", 15, Ui.SOFT, false);
+                      t.setGravity(Gravity.CENTER);
+                      add(t, 6);
+                  }
+                  for (int i = list.size() - 1; i >= 0; i--) {
+                      final int n = i;
+                      Store.Entry e = list.get(i);
+                      LinearLayout card = Ui.card(this);
+                      card.addView(label(Ui.FACES[e.mood] + "  " + when(e.time), 12, Ui.SOFT, false));
+                      card.addView(label(e.title.isEmpty() ? "Tanpa judul" : e.title, 17, Ui.INK, true));
+                      TextView preview = label(e.body, 14, Ui.SOFT, false);
+                      preview.setMaxLines(3);
+                      card.addView(preview);
+                      card.setOnClickListener(v -> editor(n));
+                      Ui.springy(card);
+                      add(card, 12);
+                  }
+              }
+
+              private void editor(final int index) {
+                  reset();
+                  inTool = true;
+                  final List<Store.Entry> list = store.load("diary");
+                  final Store.Entry e = index >= 0 ? list.get(index) : new Store.Entry();
+                  final int[] mood = {e.mood};
+                  add(label(index >= 0 ? "Baca & ubah cerita" : "Cerita baru", 24, Ui.INK, true), 4);
+
+                  final TextView[] chips = new TextView[3];
+                  LinearLayout row = new LinearLayout(this);
+                  for (int i = 0; i < 3; i++) {
+                      final int m = i;
+                      chips[i] = Ui.button(this, Ui.FACES[i] + " " + Ui.NAMES[i], Color.WHITE, Ui.INK, v -> {
+                          mood[0] = m;
+                          for (int k = 0; k < 3; k++) {
+                              chips[k].setBackground(Ui.round(k == m ? Ui.MOOD[k] : Color.WHITE, dp(20)));
+                          }
+                          sky.setMood(m);
+                      });
+                      chips[i].setTextSize(13);
+                      chips[i].setPadding(dp(4), dp(10), dp(4), dp(10));
+                      if (i == mood[0]) chips[i].setBackground(Ui.round(Ui.MOOD[i], dp(20)));
+                      LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1);
+                      p.setMargins(dp(3), 0, dp(3), 0);
+                      row.addView(chips[i], p);
+                  }
+                  add(row, 12);
+
+                  final EditText title = field("Judul", e.title, 1);
+                  add(title, 12);
+                  final EditText body = field("Hari ini aku...", e.body, 10);
+                  add(body, 10);
+                  add(Ui.button(this, "Simpan cerita", Ui.PURPLE, Color.WHITE, v -> {
+                      String h = title.getText().toString().trim();
+                      String b = body.getText().toString().trim();
+                      if (h.isEmpty() && b.isEmpty()) {
+                          toast("Tulis dulu sedikit ya.");
+                          return;
+                      }
+                      e.title = h;
+                      e.body = b;
+                      e.mood = mood[0];
+                      if (index < 0) {
+                          e.time = System.currentTimeMillis();
+                          list.add(e);
+                      }
+                      store.save("diary", list);
+                      show(1);
+                  }), 14);
+                  add(Ui.button(this, "Kembali", Color.WHITE, Ui.INK, v -> show(1)), 8);
+                  if (index >= 0) {
+                      add(Ui.button(this, "Hapus cerita", Color.TRANSPARENT, Ui.MOOD[2], v -> new AlertDialog.Builder(this)
+                              .setMessage("Hapus cerita ini? Nggak bisa dibalikin.")
+                              .setPositiveButton("Hapus", (d, w) -> {
+                                  list.remove(index);
+                                  store.save("diary", list);
+                                  show(1);
+                              })
+                              .setNegativeButton("Batal", null)
+                              .show()), 4);
+                  }
+              }
+
+              private EditText field(String hint, String value, int lines) {
+                  EditText f = new EditText(this);
+                  f.setHint(hint);
+                  f.setText(value);
+                  f.setTextColor(Ui.INK);
+                  f.setHintTextColor(Ui.SOFT);
+                  f.setTextSize(16);
+                  f.setBackground(Ui.round(Color.WHITE, dp(20)));
+                  f.setPadding(dp(18), dp(14), dp(18), dp(14));
+                  f.setGravity(Gravity.TOP);
+                  int type = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES;
+                  if (lines > 1) {
+                      type |= InputType.TYPE_TEXT_FLAG_MULTI_LINE;
+                  }
+                  f.setInputType(type);
+                  f.setMinLines(lines);
+                  return f;
+              }
+
+              // ---------------- Statistik ----------------
+
+              private void stats(final List<Store.Entry> all) {
+                  add(label("Statistik Mood", 26, Ui.INK, true), 4);
+                  LinearLayout row = new LinearLayout(this);
+                  int[] ranges = {7, 30, 90};
+                  for (final int r : ranges) {
+                      TextView b = Ui.button(this, r + " hari", r == range ? Ui.PURPLE : Color.WHITE,
+                              r == range ? Color.WHITE : Ui.INK, v -> {
+                          range = r;
+                          show(2);
+                      });
+                      LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1);
+                      p.setMargins(dp(3), 0, dp(3), 0);
+                      row.addView(b, p);
+                  }
+                  add(row, 10);
+
+                  long now = System.currentTimeMillis();
+                  List<Store.Entry> cur = between(all, Store.dayStart(now, range - 1), Long.MAX_VALUE);
+                  List<Store.Entry> prev = between(all, Store.dayStart(now, range * 2 - 1), Store.dayStart(now, range - 1));
+                  if (cur.isEmpty()) {
+                      LinearLayout empty = Ui.card(this);
+                      empty.addView(label("Belum ada data di periode ini. Check-in dulu di Beranda, nanti grafiknya tumbuh.", 15, Ui.SOFT, false));
+                      add(empty, 14);
+                      return;
+                  }
+
+                  int[] count = new int[3];
+                  int[][] byTime = new int[4][3];
+                  int[][] byTag = new int[TAGS.length][3];
+                  int levelSum = 0;
+                  Calendar c = Calendar.getInstance();
+                  for (Store.Entry e : cur) {
+                      count[e.mood]++;
+                      levelSum += e.level;
+                      c.setTimeInMillis(e.time);
+                      int h = c.get(Calendar.HOUR_OF_DAY);
+                      int slot = h >= 5 && h < 11 ? 0 : h >= 11 && h < 15 ? 1 : h >= 15 && h < 19 ? 2 : 3;
+                      byTime[slot][e.mood]++;
+                      for (int t = 0; t < TAGS.length; t++) {
+                          if (TAGS[t].equals(e.tag)) byTag[t][e.mood]++;
+                      }
+                  }
+                  int top = 0;
+                  for (int i = 1; i < 3; i++) if (count[i] > count[top]) top = i;
+                  final int score = Store.score(cur);
+                  int before = Store.score(prev);
+                  String trend = before < 0 ? "Belum ada pembanding"
+                          : (score >= before ? "\u25B2 +" : "\u25BC ") + (score - before) + " dari periode lalu";
+
+                  LinearLayout r1 = new LinearLayout(this);
+                  r1.addView(tile("Skor mood", score + "/100", trend), tileLp());
+                  r1.addView(tile("Paling sering", Ui.FACES[top] + " " + Ui.NAMES[top], Math.round(100f * count[top] / cur.size()) + "% dari total"), tileLp());
+                  add(r1, 12);
+                  LinearLayout r2 = new LinearLayout(this);
+                  r2.addView(tile("Streak", Store.streak(all) + " hari", "check-in beruntun"), tileLp());
+                  r2.addView(tile("Intensitas", String.format(ID, "%.1f", levelSum / (float) cur.size()), "rata-rata dari 5"), tileLp());
+                  add(r2, 8);
+
+                  LinearLayout dist = section("Sebaran mood");
+                  dist.addView(new Charts.Donut(this, count), new LinearLayout.LayoutParams(-1, dp(180)));
+                  for (int i = 0; i < 3; i++) {
+                      TextView t = label("\u25CF " + Ui.NAMES[i] + ": " + count[i] + " (" + Math.round(100f * count[i] / cur.size()) + "%)", 14, Ui.MOOD[i], true);
+                      dist.addView(t);
+                  }
+
+                  int[] daily = new int[range];
+                  for (int i = 0; i < range; i++) {
+                      daily[i] = Store.score(between(cur, Store.dayStart(now, range - 1 - i), Store.dayStart(now, range - 2 - i)));
+                  }
+                  SimpleDateFormat shortDate = new SimpleDateFormat("d MMM", ID);
+                  section("Tren skor harian").addView(new Charts.Line(this, daily,
+                                  shortDate.format(new Date(Store.dayStart(now, range - 1))), "Hari ini"),
+                          new LinearLayout.LayoutParams(-1, dp(180)));
+
+                  section("Waktu dalam sehari").addView(new Charts.Bars(this, byTime), new LinearLayout.LayoutParams(-1, dp(170)));
+
+                  int[] heat = new int[35];
+                  for (int i = 0; i < 35; i++) {
+                      List<Store.Entry> day = between(all, Store.dayStart(now, 34 - i), Store.dayStart(now, 33 - i));
+                      int[] n = new int[3];
+                      for (Store.Entry e : day) n[e.mood]++;
+                      int best = 0;
+                      for (int m = 1; m < 3; m++) if (n[m] >= n[best]) best = m;
+                      heat[i] = day.isEmpty() ? -1 : best;
+                  }
+                  section("Kalender 35 hari").addView(new Charts.Heat(this, heat), new LinearLayout.LayoutParams(-1, dp(190)));
+
+                  LinearLayout tags = section("Pemicu");
+                  for (int t = 0; t < TAGS.length; t++) {
+                      int n = byTag[t][0] + byTag[t][1] + byTag[t][2];
+                      if (n > 0) {
+                          tags.addView(label(TAGS[t] + " (" + n + "x):  " + Ui.FACES[0] + " " + byTag[t][0] + "   "
+                                  + Ui.FACES[1] + " " + byTag[t][1] + "   " + Ui.FACES[2] + " " + byTag[t][2], 14, Ui.INK, false), Ui.lp(this, 6));
+                      }
+                  }
+
+                  int angry = 0;
+                  for (int t = 1; t < TAGS.length; t++) if (byTag[t][2] > byTag[angry][2]) angry = t;
+                  String insight = cur.size() < 5 ? "Data masih sedikit, jadi polanya belum bisa dipercaya penuh. Terus check-in ya."
+                          : byTag[angry][2] > 0 ? "Badmood paling sering muncul bareng \"" + TAGS[angry] + "\". Coba siapin jeda napas di sekitar momen itu."
+                          : "Belum ada badmood tercatat di periode ini. Perhatiin apa yang bikin harimu enak.";
+                  section("Catatan dari Ena").addView(label(insight, 15, Ui.INK, false));
+
+                  final String report = "Laporan MY Expresions (" + range + " hari)\nCheck-in: " + cur.size()
+                          + "\nSkor mood: " + score + "/100\nBaik: " + count[0] + "\nBosen: " + count[1] + "\nBadmood: " + count[2];
+                  add(Ui.button(this, "Bagikan ringkasan", Ui.PURPLE, Color.WHITE, v -> {
+                      Intent i = new Intent(Intent.ACTION_SEND);
+                      i.setType("text/plain");
+                      i.putExtra(Intent.EXTRA_TEXT, report);
+                      startActivity(Intent.createChooser(i, "Bagikan"));
+                  }), 14);
+                  add(Ui.button(this, "Hapus check-in terakhir", Color.TRANSPARENT, Ui.SOFT, v -> new AlertDialog.Builder(this)
+                          .setMessage("Hapus check-in paling baru?")
+                          .setPositiveButton("Hapus", (d, w) -> {
+                              List<Store.Entry> list = store.load("moods");
+                              if (!list.isEmpty()) list.remove(list.size() - 1);
+                              store.save("moods", list);
+                              show(2);
+                          })
+                          .setNegativeButton("Batal", null)
+                          .show()), 4);
+              }
+
+              private static List<Store.Entry> between(List<Store.Entry> list, long from, long to) {
+                  List<Store.Entry> out = new ArrayList<>();
+                  for (Store.Entry e : list) if (e.time >= from && e.time < to) out.add(e);
+                  return out;
+              }
+
+              private LinearLayout.LayoutParams tileLp() {
+                  LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -1, 1);
+                  p.setMargins(dp(4), 0, dp(4), 0);
+                  return p;
+              }
+
+              private LinearLayout tile(String name, String value, String note) {
+                  LinearLayout t = Ui.card(this);
+                  t.addView(label(name, 12, Ui.SOFT, false));
+                  t.addView(label(value, 20, Ui.INK, true));
+                  t.addView(label(note, 11, Ui.SOFT, false));
+                  return t;
+              }
+
+              private LinearLayout section(String title) {
+                  LinearLayout s = Ui.card(this);
+                  s.addView(label(title, 17, Ui.INK, true));
+                  add(s, 12);
+                  return s;
+              }
+
+              // ---------------- Mode Penenang ----------------
+
+              private void calm() {
+                  add(label("Mode Penenang", 26, Ui.INK, true), 4);
+                  add(label("Nggak usah buru-buru. Pilih satu yang paling pas.", 14, Ui.SOFT, false), 2);
+                  EnaView ena = new EnaView(this);
+                  ena.setFace(EnaView.CALM);
+                  page.addView(ena, new LinearLayout.LayoutParams(-1, dp(150)));
+                  menu("\uD83C\uDF2C\uFE0F Napas bareng Ena", "Redain tegang pakai irama napas", v -> breathing(new int[]{4, 4, 4, 4}));
+                  menu("\uD83E\uDEE7 Pecahin gelembung", "Buang kesel lewat ujung jari", v -> bubbles());
+                  menu("\uD83D\uDD90\uFE0F Grounding 5-4-3-2-1", "Balikin pikiran ke saat ini", v -> grounding(0));
+                  menu("\uD83C\uDF27\uFE0F Suara alam", "Hujan, ombak, atau angin", v -> sounds());
+                  menu("\uD83C\uDF88 Lepasin unek-unek", "Tulis, terbangkan, nggak disimpan", v -> release());
+                  TextView note = label("Kalau rasanya berat banget atau kamu merasa nggak aman, langsung cerita ke orang yang kamu percaya atau hubungi 119.", 12, Ui.SOFT, false);
+                  note.setGravity(Gravity.CENTER);
+                  add(note, 18);
+              }
+
+              private void menu(String title, String sub, View.OnClickListener l) {
+                  LinearLayout card = Ui.card(this);
+                  card.addView(label(title, 17, Ui.INK, true));
+                  card.addView(label(sub, 13, Ui.SOFT, false));
+                  card.setOnClickListener(l);
+                  Ui.springy(card);
+                  add(card, 10);
+              }
+
+              private void tool(String title, String sub) {
+                  reset();
+                  inTool = true;
+                  sky.setMood(3);
+                  getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                  add(label(title, 24, Ui.INK, true), 4);
+                  add(label(sub, 14, Ui.SOFT, false), 4);
+              }
+
+              private void back() {
+                  add(Ui.button(this, "Selesai", Color.WHITE, Ui.INK, v -> show(3)), 16);
+              }
+
+              private void breathing(int[] pattern) {
+                  tool("Napas bareng Ena", "Ikuti lingkarannya. Berhenti kalau pusing, lalu napas biasa aja.");
+                  page.addView(new Calm.Breath(this, pattern), new LinearLayout.LayoutParams(-1, dp(300)));
+                  add(Ui.button(this, "Kotak 4-4-4-4", Color.WHITE, Ui.INK, v -> breathing(new int[]{4, 4, 4, 4})), 10);
+                  add(Ui.button(this, "Santai 4-7-8", Color.WHITE, Ui.INK, v -> breathing(new int[]{4, 7, 8, 0})), 8);
+                  back();
+              }
+
+              private void bubbles() {
+                  tool("Pecahin gelembung", "Ketuk satu-satu. Nggak ada target, nggak ada waktu.");
+                  Calm.Bubbles b = new Calm.Bubbles(this);
+                  b.setBackground(Ui.round(Color.argb(150, 255, 255, 255), dp(24)));
+                  page.addView(b, new LinearLayout.LayoutParams(-1, dp(400)));
+                  back();
+              }
+
+              private void grounding(final int step) {
+                  String[] steps = {
+                          "Sebutin 5 benda yang kamu LIHAT.",
+                          "Rasain 4 hal yang bisa kamu SENTUH.",
+                          "Dengerin 3 SUARA di sekitarmu.",
+                          "Cari 2 AROMA yang bisa kamu cium.",
+                          "Sadari 1 RASA di mulutmu, atau minum seteguk air.",
+                          "Selesai. Kamu di sini, sekarang. Bagus banget."};
+                  tool("Grounding 5-4-3-2-1", "Langkah " + Math.min(step + 1, 5) + " dari 5");
+                  EnaView ena = new EnaView(this);
+                  ena.setFace(step == 5 ? EnaView.HAPPY : EnaView.CALM);
+                  page.addView(ena, new LinearLayout.LayoutParams(-1, dp(170)));
+                  LinearLayout card = Ui.card(this);
+                  TextView t = label(steps[step], 20, Ui.INK, true);
+                  t.setGravity(Gravity.CENTER);
+                  card.addView(t);
+                  add(card, 12);
+                  if (step < 5) {
+                      add(Ui.button(this, "Sudah, lanjut", Ui.PURPLE, Color.WHITE, v -> grounding(step + 1)), 16);
+                  }
+                  back();
+              }
+
+              private void sounds() {
+                  tool("Suara alam", "Pakai volume kecil, pejamkan mata sebentar.");
+                  EnaView ena = new EnaView(this);
+                  ena.setFace(EnaView.CALM);
+                  page.addView(ena, new LinearLayout.LayoutParams(-1, dp(190)));
+                  String[] names = {"\uD83C\uDF27\uFE0F Hujan", "\uD83C\uDF0A Ombak", "\uD83C\uDF43 Angin"};
+                  for (int i = 0; i < 3; i++) {
+                      final int k = i;
+                      add(Ui.button(this, names[i], Color.WHITE, Ui.INK, v -> sound.play(k)), 10);
+                  }
+                  add(Ui.button(this, "Hentikan suara", Color.TRANSPARENT, Ui.SOFT, v -> sound.stop()), 6);
+                  back();
+              }
+
+              private void release() {
+                  tool("Lepasin unek-unek", "Tulis semaumu. Ini nggak disimpan di mana pun.");
+                  final EditText f = field("Aku kesel karena...", "", 8);
+                  add(f, 14);
+                  add(Ui.button(this, "\uD83C\uDF88 Terbangkan", Ui.PURPLE, Color.WHITE, v -> {
+                      if (f.getText().length() == 0) {
+                          toast("Tulis dulu ya.");
+                          return;
+                      }
+                      f.animate().translationY(-dp(500)).alpha(0f).scaleX(0.3f).scaleY(0.3f).setDuration(1800)
+                              .withEndAction(() -> {
+                                  f.setText("");
+                                  f.setTranslationY(0);
+                                  f.setScaleX(1);
+                                  f.setScaleY(1);
+                                  f.animate().alpha(1f).setDuration(600).start();
+                                  toast("Udah terbang. Kamu boleh lebih ringan sekarang.");
+                              }).start();
+                  }), 12);
+                  back();
+              }
+
+              // ---------------- Umum ----------------
+
+              private String when(long t) {
+                  return new SimpleDateFormat("d MMM, HH:mm", ID).format(new Date(t));
+              }
+
+              private void toast(String s) {
+                  Toast.makeText(this, s, Toast.LENGTH_SHORT).show();
+              }
+
+              @Override
+              protected void onPause() {
+                  super.onPause();
+                  sound.stop();
+              }
+
+              @Override
+              public void onBackPressed() {
+                  if (inTool) show(tab);
+                  else if (tab != 0) show(0);
+                  else super.onBackPressed();
+              }
+          }
+          EOF_ENA
+          mkdir -p app/src/main/java/com/rigan/myexpresions
+          cat > app/src/main/java/com/rigan/myexpresions/SkyView.java <<'EOF_ENA'
+          package com.rigan.myexpresions;
+
+          import android.content.Context;
+          import android.graphics.Canvas;
+          import android.graphics.Color;
+          import android.graphics.LinearGradient;
+          import android.graphics.Paint;
+          import android.graphics.Shader;
+          import android.os.SystemClock;
+          import android.view.View;
+
+          /** Latar langit lembut yang warnanya berubah pelan mengikuti mood. */
+          final class SkyView extends View {
+              private static final int[][] SKY = {
+                      {Color.rgb(237, 234, 255), Color.rgb(216, 244, 236)},
+                      {Color.rgb(237, 234, 255), Color.rgb(255, 240, 214)},
+                      {Color.rgb(237, 234, 255), Color.rgb(255, 224, 224)},
+                      {Color.rgb(226, 232, 255), Color.rgb(214, 238, 246)}
+              };
+              private final Paint bg = new Paint();
+              private final Paint orb = new Paint(Paint.ANTI_ALIAS_FLAG);
+              private int bottom = SKY[0][1];
+              private int target = SKY[0][1];
+              private int top = SKY[0][0];
+
+              SkyView(Context c) {
+                  super(c);
+              }
+
+              void setMood(int m) {
+                  top = SKY[m][0];
+                  target = SKY[m][1];
+              }
+
+              private static int step(int a, int b) {
+                  return Color.rgb(near(Color.red(a), Color.red(b)),
+                          near(Color.green(a), Color.green(b)),
+                          near(Color.blue(a), Color.blue(b)));
+              }
+
+              private static int near(int a, int b) {
+                  return a + Integer.signum(b - a) * Math.min(3, Math.abs(b - a));
+              }
+
+              @Override
+              protected void onDraw(Canvas c) {
+                  bottom = step(bottom, target);
+                  int w = getWidth(), h = getHeight();
+                  bg.setShader(new LinearGradient(0, 0, 0, h, top, bottom, Shader.TileMode.CLAMP));
+                  c.drawRect(0, 0, w, h, bg);
+                  double t = SystemClock.uptimeMillis() / 9000.0;
+                  for (int i = 0; i < 9; i++) {
+                      float x = (float) (w * (0.5 + 0.48 * Math.sin(t * (0.5 + i * 0.07) + i * 2.1)));
+                      float y = (float) (h * (0.5 + 0.48 * Math.cos(t * (0.4 + i * 0.05) + i * 1.3)));
+                      orb.setColor(Color.argb(55, 255, 255, 255));
+                      c.drawCircle(x, y, w * (0.05f + (i % 4) * 0.035f), orb);
+                  }
+                  postInvalidateDelayed(50);
+              }
+          }
+          EOF_ENA
+          mkdir -p app/src/main/java/com/rigan/myexpresions
+          cat > app/src/main/java/com/rigan/myexpresions/Store.java <<'EOF_ENA'
+          package com.rigan.myexpresions;
+
+          import android.content.Context;
+          import android.content.SharedPreferences;
+          import org.json.JSONArray;
+          import org.json.JSONException;
+          import org.json.JSONObject;
+          import java.util.ArrayList;
+          import java.util.Calendar;
+          import java.util.HashSet;
+          import java.util.List;
+          import java.util.Set;
+
+          final class Store {
+              static final class Entry {
+                  long time;
+                  int mood;
+                  int level;
+                  String tag = "";
+                  String title = "";
+                  String body = "";
+              }
+
+              private final SharedPreferences prefs;
+
+              Store(Context c) {
+                  prefs = c.getSharedPreferences("myexpresions", Context.MODE_PRIVATE);
+              }
+
+              List<Entry> load(String key) {
+                  List<Entry> out = new ArrayList<>();
+                  try {
+                      JSONArray a = new JSONArray(prefs.getString(key, "[]"));
+                      for (int i = 0; i < a.length(); i++) {
+                          JSONObject o = a.getJSONObject(i);
+                          Entry e = new Entry();
+                          e.time = o.getLong("t");
+                          e.mood = Math.max(0, Math.min(2, o.optInt("m", 0)));
+                          e.level = o.optInt("l", 3);
+                          e.tag = o.optString("g", "");
+                          e.title = o.optString("h", "");
+                          e.body = o.optString("b", "");
+                          out.add(e);
+                      }
+                  } catch (JSONException ex) {
+                      return out;
+                  }
+                  return out;
+              }
+
+              void save(String key, List<Entry> list) {
+                  JSONArray a = new JSONArray();
+                  try {
+                      for (Entry e : list) {
+                          JSONObject o = new JSONObject();
+                          o.put("t", e.time);
+                          o.put("m", e.mood);
+                          o.put("l", e.level);
+                          o.put("g", e.tag);
+                          o.put("h", e.title);
+                          o.put("b", e.body);
+                          a.put(o);
+                      }
+                  } catch (JSONException ex) {
+                      return;
+                  }
+                  prefs.edit().putString(key, a.toString()).apply();
+              }
+
+              static long dayStart(long time, int daysBack) {
+                  Calendar c = Calendar.getInstance();
+                  c.setTimeInMillis(time);
+                  c.set(Calendar.HOUR_OF_DAY, 0);
+                  c.set(Calendar.MINUTE, 0);
+                  c.set(Calendar.SECOND, 0);
+                  c.set(Calendar.MILLISECOND, 0);
+                  c.add(Calendar.DAY_OF_MONTH, -daysBack);
+                  return c.getTimeInMillis();
+              }
+
+              static int streak(List<Entry> list) {
+                  Set<Long> days = new HashSet<>();
+                  for (Entry e : list) days.add(dayStart(e.time, 0));
+                  long now = System.currentTimeMillis();
+                  int i = days.contains(dayStart(now, 0)) ? 0 : 1;
+                  int n = 0;
+                  while (days.contains(dayStart(now, i))) {
+                      n++;
+                      i++;
+                  }
+                  return n;
+              }
+
+              static int score(List<Entry> list) {
+                  if (list.isEmpty()) return -1;
+                  int sum = 0;
+                  for (Entry e : list) sum += e.mood == 0 ? 100 : e.mood == 1 ? 50 : 0;
+                  return Math.round(sum / (float) list.size());
+              }
+          }
+          EOF_ENA
+          mkdir -p app/src/main/java/com/rigan/myexpresions
+          cat > app/src/main/java/com/rigan/myexpresions/Ui.java <<'EOF_ENA'
+          package com.rigan.myexpresions;
+
+          import android.content.Context;
+          import android.graphics.Color;
+          import android.graphics.Typeface;
+          import android.graphics.drawable.GradientDrawable;
+          import android.view.Gravity;
+          import android.view.MotionEvent;
+          import android.view.View;
+          import android.widget.LinearLayout;
+          import android.widget.TextView;
+
+          final class Ui {
+              static final int INK = Color.rgb(61, 52, 97);
+              static final int SOFT = Color.rgb(125, 118, 155);
+              static final int PURPLE = Color.rgb(126, 115, 201);
+              static final int[] MOOD = {Color.rgb(94, 191, 159), Color.rgb(240, 186, 94), Color.rgb(236, 128, 128)};
+              static final String[] NAMES = {"Baik", "Bosen", "Badmood"};
+              static final String[] FACES = {"\uD83D\uDE0A", "\uD83D\uDE10", "\uD83D\uDE20"};
+
+              static int dp(Context c, float v) {
+                  return Math.round(v * c.getResources().getDisplayMetrics().density);
+              }
+
+              static GradientDrawable round(int color, float radius) {
+                  GradientDrawable g = new GradientDrawable();
+                  g.setColor(color);
+                  g.setCornerRadius(radius);
+                  return g;
+              }
+
+              static TextView text(Context c, String s, float size, int color, boolean bold) {
+                  TextView t = new TextView(c);
+                  t.setText(s);
+                  t.setTextSize(size);
+                  t.setTextColor(color);
+                  t.setLineSpacing(0f, 1.15f);
+                  if (bold) t.setTypeface(Typeface.DEFAULT_BOLD);
+                  return t;
+              }
+
+              static LinearLayout column(Context c) {
+                  LinearLayout l = new LinearLayout(c);
+                  l.setOrientation(LinearLayout.VERTICAL);
+                  return l;
+              }
+
+              static LinearLayout card(Context c) {
+                  LinearLayout l = column(c);
+                  l.setBackground(round(Color.argb(225, 255, 255, 255), dp(c, 24)));
+                  int p = dp(c, 18);
+                  l.setPadding(p, p, p, p);
+                  l.setElevation(dp(c, 2));
+                  return l;
+              }
+
+              static LinearLayout.LayoutParams lp(Context c, int top) {
+                  LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
+                  p.topMargin = dp(c, top);
+                  return p;
+              }
+
+              static TextView button(Context c, String s, int bg, int fg, View.OnClickListener l) {
+                  TextView t = text(c, s, 15, fg, true);
+                  t.setGravity(Gravity.CENTER);
+                  t.setBackground(round(bg, dp(c, 22)));
+                  t.setPadding(dp(c, 16), dp(c, 13), dp(c, 16), dp(c, 13));
+                  t.setOnClickListener(l);
+                  springy(t);
+                  return t;
+              }
+
+              static void springy(View v) {
+                  v.setOnTouchListener((view, e) -> {
+                      int a = e.getAction();
+                      if (a == MotionEvent.ACTION_DOWN) {
+                          view.animate().scaleX(0.95f).scaleY(0.95f).setDuration(120).start();
+                      } else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) {
+                          view.animate().scaleX(1f).scaleY(1f).setDuration(220).start();
+                      }
+                      return false;
+                  });
+              }
+          }
+          EOF_ENA
+
+      - name: Build APK
+        run: gradle assembleDebug --no-daemon --stacktrace
+
+      - name: Rename APK
+        run: mv app/build/outputs/apk/debug/app-debug.apk "MY Expresions.apk"
+
+      - name: Upload artifact (cadangan)
+        uses: actions/upload-artifact@v4
+        with:
+          name: MY-Expresions-APK
+          path: MY Expresions.apk
+          if-no-files-found: error
+
+      - name: Upload ke Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v-${{ github.run_id }}
+          name: MY Expresions 1.${{ github.run_number }}
+          files: MY Expresions.apk
+          fail_on_unmatched_files: true
